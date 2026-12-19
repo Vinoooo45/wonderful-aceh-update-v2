@@ -1,9 +1,22 @@
-/* Halaman baru muncul pelan */
-body { animation: pageIn .45s ease both; }
-@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+/* Halaman baru muncul pelan dan halus */
+body {
+    opacity: 1;
+    animation: pageIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
+}
 
-/* Halaman lama memudar saat pindah */
-body.page-leaving { opacity: 0; transition: opacity .3s ease; }
+@keyframes pageIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Matikan animation fill-mode agar fade-out benar-benar berjalan mulus */
+body.page-leaving {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+}
 
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {

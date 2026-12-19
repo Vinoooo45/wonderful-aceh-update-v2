@@ -1,21 +1,27 @@
 /* ==========================================================
-   Scroll ke section di halaman utama (index.html)
+   Scroll halus nyata ke section di halaman utama & sejarah
    Muat paling akhir, setelah custom.js dan page-transition.js.
 
-   Versi ini tidak bergantung pada jQuery dan memakai fase "capture",
-   jadi jalan lebih dulu daripada handler lain (custom.js template,
-   page-transition.js) dan menghentikan mereka untuk link #section.
+   Memakai animasi requestAnimationFrame (easeInOutCubic) dan
+   menonaktifkan scroll-behavior CSS sementara selama animasi
+   agar tidak teleport maupun double-smooth di browser mana pun.
    ========================================================== */
 (function () {
     'use strict';
 
     var OFFSET = 80; // tinggi header sticky
-    var reduceMotion = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var SCROLL_KEY = 'wa_scroll_target';
+    var scrollRaf = null;
+    var prevScrollBehavior = null;
 
     // Matikan handler scroll lama milik template (kalau ada jQuery)
     if (window.jQuery) {
         window.jQuery(document).off('scroll');
+    }
+
+    // Matikan lompatan otomatis browser saat kembali/memuat dengan #hash
+    if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
     }
 
     function sectionTop(hash) {
@@ -25,6 +31,70 @@
         return Math.max(el.getBoundingClientRect().top + window.pageYOffset - OFFSET + 1, 0);
     }
 
+    function restoreScrollBehavior() {
+        if (prevScrollBehavior !== null) {
+            document.documentElement.style.scrollBehavior = prevScrollBehavior;
+            prevScrollBehavior = null;
+        }
+    }
+
+    function cancelScrollAnim() {
+        if (scrollRaf !== null) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = null;
+        }
+        restoreScrollBehavior();
+    }
+
+    function easeInOutCubic(t) {
+        return t < 0.5
+            ? 4 * t * t * t
+            : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function setScrollY(y) {
+        window.scrollTo(0, y);
+    }
+
+    function smoothScrollTo(targetY, onDone) {
+        cancelScrollAnim();
+
+        var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        var toY = Math.max(0, Math.min(targetY, maxY));
+        var startY = window.pageYOffset;
+        var distance = toY - startY;
+
+        if (Math.abs(distance) < 2) {
+            if (typeof onDone === 'function') onDone();
+            return;
+        }
+
+        // Durasi 650ms - 1200ms agar perpindahan selalu terasa scroll nyata
+        var duration = Math.min(1200, Math.max(650, Math.abs(distance) * 0.55));
+        var startTime = null;
+
+        prevScrollBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+
+        function frame(now) {
+            if (startTime === null) startTime = now;
+            var progress = Math.min((now - startTime) / duration, 1);
+            var eased = easeInOutCubic(progress);
+
+            setScrollY(startY + distance * eased);
+
+            if (progress < 1) {
+                scrollRaf = requestAnimationFrame(frame);
+            } else {
+                scrollRaf = null;
+                restoreScrollBehavior();
+                if (typeof onDone === 'function') onDone();
+            }
+        }
+
+        scrollRaf = requestAnimationFrame(frame);
+    }
+
     function closeMobileMenu() {
         if (window.innerWidth > 767) return;
         var nav = document.querySelector('.header-area .main-nav .nav');
@@ -32,6 +102,14 @@
         if (nav) nav.style.display = 'none';
         if (trigger) trigger.classList.remove('active');
     }
+
+    // Hentikan animasi jika pengguna scroll manual
+    window.addEventListener('wheel', cancelScrollAnim, { passive: true });
+    window.addEventListener('touchmove', cancelScrollAnim, { passive: true });
+    window.addEventListener('keydown', function (e) {
+        var keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+        if (keys.indexOf(e.key) !== -1) cancelScrollAnim();
+    });
 
     // Klik menu (#about, #features, ...) atau tombol panah ke bawah
     document.addEventListener('click', function (e) {
@@ -49,10 +127,48 @@
         e.preventDefault();
         e.stopImmediatePropagation();
 
-        window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
-        if (history.replaceState) history.replaceState(null, '', hash);
+        smoothScrollTo(top, function () {
+            if (history.replaceState) history.replaceState(null, '', hash);
+        });
         closeMobileMenu();
     }, true);
+
+    // Tangani perpindahan dari halaman lain ke #section (contoh: kuliner_aceh.html -> index.html#about)
+    var pendingHash = null;
+    try {
+        pendingHash = sessionStorage.getItem(SCROLL_KEY);
+        if (pendingHash) sessionStorage.removeItem(SCROLL_KEY);
+    } catch (err) {
+        pendingHash = null;
+    }
+
+    if (!pendingHash && window.location.hash && window.location.hash !== '#') {
+        pendingHash = window.location.hash;
+        // mulai dari atas lalu scroll turun dengan mulus
+        var origBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+        setScrollY(0);
+        document.documentElement.style.scrollBehavior = origBehavior;
+    }
+
+    if (pendingHash && pendingHash !== '#') {
+        window.addEventListener('load', function () {
+            var top;
+            try { top = sectionTop(pendingHash); } catch (err) { return; }
+            if (top === null) return;
+
+            var origBehavior = document.documentElement.style.scrollBehavior;
+            document.documentElement.style.scrollBehavior = 'auto';
+            setScrollY(0);
+            document.documentElement.style.scrollBehavior = origBehavior;
+
+            setTimeout(function () {
+                smoothScrollTo(top, function () {
+                    if (history.replaceState) history.replaceState(null, '', pendingHash);
+                });
+            }, 180);
+        });
+    }
 
     // Tandai menu aktif sesuai posisi scroll
     var spyLinks = Array.prototype.slice.call(
