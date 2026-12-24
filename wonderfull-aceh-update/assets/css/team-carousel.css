@@ -9,20 +9,23 @@
   --tc-wide: 300px;     /* lebar kartu aktif */
   --tc-gap: 12px;
   --tc-height: 360px;
-  --tc-speed: .5s;
+  --tc-speed: .6s;
+  --tc-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tc-accent: #1b5e20;
 }
 
 /* jendela yang memotong kartu yang keluar area */
 .tc-viewport {
   overflow: hidden;
+  padding: 10px 0 14px;
 }
 
 /* baris kartu, digeser oleh JS lewat transform */
 .tc-track {
   display: flex;
   gap: var(--tc-gap);
-  transition: transform var(--tc-speed) ease;
+  transition: transform var(--tc-speed) var(--tc-ease);
+  will-change: transform;
 }
 
 .tc-card {
@@ -30,17 +33,30 @@
   height: var(--tc-height);
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   background: #e5e5e5;
   cursor: pointer;
-  filter: grayscale(1) brightness(.85);
-  transition: flex-basis var(--tc-speed) ease, filter var(--tc-speed) ease;
+  filter: grayscale(1) brightness(.8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+  transition:
+    flex-basis var(--tc-speed) var(--tc-ease),
+    filter var(--tc-speed) var(--tc-ease),
+    box-shadow var(--tc-speed) var(--tc-ease),
+    transform .35s var(--tc-ease);
+}
+
+.tc-card:not(.is-active):hover {
+  filter: grayscale(.35) brightness(.95);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
 }
 
 .tc-card.is-active {
   flex-basis: var(--tc-wide);
   filter: none;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .2);
+  transform: translateY(-2px);
 }
 
 .tc-card img {
@@ -49,6 +65,12 @@
   height: 100%;
   object-fit: cover;
   object-position: center top;
+  transform: scale(1.07);
+  transition: transform var(--tc-speed) var(--tc-ease);
+}
+
+.tc-card.is-active img {
+  transform: scale(1);
 }
 
 .tc-card:focus-visible,
@@ -74,7 +96,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  transition: opacity var(--tc-speed) ease;
+  transition: opacity .45s var(--tc-ease), transform var(--tc-speed) var(--tc-ease);
 }
 
 /* saat sempit: teks vertikal */
@@ -84,12 +106,14 @@
   font-size: 14px;
   font-weight: 700;
   opacity: 1;
+  transform: scale(1);
 }
 
 /* saat melebar: pesan penuh */
 .tc-end-full {
   padding: 24px;
   opacity: 0;
+  transform: translateY(12px);
 }
 
 .tc-end-full strong {
@@ -105,8 +129,16 @@
   opacity: .9;
 }
 
-.tc-end.is-active .tc-end-short { opacity: 0; }
-.tc-end.is-active .tc-end-full { opacity: 1; }
+.tc-end.is-active .tc-end-short {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+.tc-end.is-active .tc-end-full {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: .12s;
+}
 
 /* nama, jabatan, dan tombol panah di bawah kartu */
 .tc-footer {
@@ -114,13 +146,21 @@
   align-items: center;
   justify-content: center;
   gap: 20px;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 
 .tc-info {
   flex: 1 1 auto;
   max-width: 340px;
   text-align: center;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity .22s ease, transform .28s var(--tc-ease);
+}
+
+.tc-info.is-changing {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
 .tc-name {
@@ -142,25 +182,26 @@
   width: 40px;
   height: 36px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--tc-accent);
   color: #fff;
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  transition: opacity .2s ease;
+  transition: opacity .2s ease, background .2s ease, transform .2s var(--tc-ease), box-shadow .2s ease;
+}
+
+.tc-btn:not(:disabled):hover {
+  background: #2e7d32;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(27, 94, 32, .3);
+}
+
+.tc-btn:not(:disabled):active {
+  transform: scale(0.94);
 }
 
 .tc-btn:disabled {
   opacity: .35;
   cursor: default;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tc-track,
-  .tc-card,
-  .tc-end-short,
-  .tc-end-full {
-    transition: none;
-  }
 }

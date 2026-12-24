@@ -1,7 +1,7 @@
 /* =========================================================
    TEAM CAROUSEL (Tim Pengembang)
    JS hanya mengatur: kartu aktif, nama & jabatan, tombol panah,
-   dan posisi geser. Animasi lebar & warna diurus CSS (transition).
+   dan posisi geser. Animasi lebar, warna, & teks diurus CSS.
    ========================================================= */
 
 (function () {
@@ -11,18 +11,47 @@
   var viewport = root.querySelector('.tc-viewport');
   var track = root.querySelector('.tc-track');
   var cards = Array.prototype.slice.call(root.querySelectorAll('.tc-card'));
+  var infoEl = root.querySelector('.tc-info');
   var nameEl = root.querySelector('.tc-name');
   var roleEl = root.querySelector('.tc-role');
   var prevBtn = root.querySelector('.tc-prev');
   var nextBtn = root.querySelector('.tc-next');
   var index = 0;
+  var textTimer = null;
 
   function cssNumber(name) {
     return parseFloat(getComputedStyle(root).getPropertyValue(name));
   }
 
-  function go(i) {
-    index = Math.max(0, Math.min(cards.length - 1, i));
+  function updateInfo(card, animate) {
+    var nextName = card.dataset.name;
+    var nextRole = card.dataset.role;
+
+    if (textTimer) {
+      clearTimeout(textTimer);
+      textTimer = null;
+    }
+
+    if (!animate || !infoEl) {
+      nameEl.textContent = nextName;
+      roleEl.textContent = nextRole;
+      if (infoEl) infoEl.classList.remove('is-changing');
+      return;
+    }
+
+    infoEl.classList.add('is-changing');
+    textTimer = setTimeout(function () {
+      nameEl.textContent = card.dataset.name;
+      roleEl.textContent = card.dataset.role;
+      infoEl.classList.remove('is-changing');
+      textTimer = null;
+    }, 180);
+  }
+
+  function go(i, skipTextAnim) {
+    var nextIndex = Math.max(0, Math.min(cards.length - 1, i));
+    var changed = nextIndex !== index;
+    index = nextIndex;
 
     cards.forEach(function (card, n) {
       var active = n === index;
@@ -30,8 +59,7 @@
       card.setAttribute('aria-current', active ? 'true' : 'false');
     });
 
-    nameEl.textContent = cards[index].dataset.name;
-    roleEl.textContent = cards[index].dataset.role;
+    updateInfo(cards[index], changed && !skipTextAnim);
     prevBtn.disabled = index === 0;
     nextBtn.disabled = index === cards.length - 1;
 
@@ -73,7 +101,7 @@
     startX = null;
   });
 
-  window.addEventListener('resize', function () { go(index); });
+  window.addEventListener('resize', function () { go(index, true); });
 
-  go(0);
+  go(0, true);
 })();
