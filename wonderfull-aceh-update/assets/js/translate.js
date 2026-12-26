@@ -740,7 +740,7 @@
         if (!node || !node.parentElement) return;
         var tag = node.parentElement.tagName;
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return;
-        if (node.parentElement.closest('.wa-lang-switcher')) return;
+        if (node.parentElement.closest('.wa-lang-nav')) return;
 
         var raw = node.nodeValue;
         var base = origText.has(node) ? origText.get(node) : raw;
@@ -820,7 +820,7 @@
             var els = root.querySelectorAll('[alt],[title],[aria-label],[data-name],[data-role]');
             for (var i = 0; i < els.length; i++) {
                 var el = els[i];
-                if (el.closest && el.closest('.wa-lang-switcher')) continue;
+                if (el.closest && el.closest('.wa-lang-nav')) continue;
                 for (var j = 0; j < attrs.length; j++) {
                     applyAttr(el, attrs[j], lang);
                 }
@@ -853,12 +853,58 @@
         if (roleEl) roleEl.textContent = activeCard.getAttribute('data-role') || '';
     }
 
+    var LANGS = [
+        { code: 'id', label: 'ID', name: 'Bahasa Indonesia' },
+        { code: 'ace', label: 'ACE', name: 'Basa Acèh' },
+        { code: 'en', label: 'EN', name: 'English' }
+    ];
+
+    function getLangMeta(code) {
+        for (var i = 0; i < LANGS.length; i++) {
+            if (LANGS[i].code === code) return LANGS[i];
+        }
+        return LANGS[0];
+    }
+
+    function setDropdownOpen(open) {
+        var wrap = document.querySelector('.wa-lang-nav');
+        var toggle = wrap && wrap.querySelector('.wa-lang-toggle');
+        if (!wrap || !toggle) return;
+        wrap.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function updateCompactMode() {
+        var wrap = document.querySelector('.wa-lang-nav');
+        var header = document.querySelector('header.header-area');
+        var nav = document.querySelector('.header-area .main-nav .nav');
+        if (!wrap || !header || !nav) return;
+
+        if (window.innerWidth <= 767) {
+            wrap.classList.remove('is-compact');
+            return;
+        }
+
+        // Ukur ruang kosong di sebelah kanan menu navbar tanpa mengubah layout navbar
+        var navRect = nav.getBoundingClientRect();
+        var headerRect = header.getBoundingClientRect();
+        var rightSpace = headerRect.right - navRect.right;
+        wrap.classList.toggle('is-compact', rightSpace < 108);
+    }
+
     function updateSwitcherUI(lang) {
-        var btns = document.querySelectorAll('.wa-lang-btn');
-        for (var i = 0; i < btns.length; i++) {
-            var active = btns[i].getAttribute('data-lang') === lang;
-            btns[i].classList.toggle('active', active);
-            btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+        var meta = getLangMeta(lang);
+        var codeEl = document.querySelector('.wa-lang-current');
+        if (codeEl) codeEl.textContent = meta.label;
+
+        var toggle = document.querySelector('.wa-lang-toggle');
+        if (toggle) toggle.setAttribute('title', meta.name);
+
+        var options = document.querySelectorAll('.wa-lang-option');
+        for (var i = 0; i < options.length; i++) {
+            var active = options[i].getAttribute('data-lang') === lang;
+            options[i].classList.toggle('active', active);
+            options[i].setAttribute('aria-checked', active ? 'true' : 'false');
         }
     }
 
@@ -877,6 +923,8 @@
             isApplying = false;
         }
 
+        updateCompactMode();
+
         if (emitEvent) {
             try {
                 document.dispatchEvent(new CustomEvent('wa:langchange', { detail: { lang: lang } }));
@@ -885,39 +933,83 @@
     }
 
     function createSwitcher() {
-        if (document.querySelector('.wa-lang-switcher')) return;
+        if (document.querySelector('.wa-lang-nav')) return;
+
+        var header = document.querySelector('header.header-area');
+        if (!header) return;
 
         var wrap = document.createElement('div');
-        wrap.className = 'wa-lang-switcher';
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', 'Language switcher');
+        wrap.className = 'wa-lang-nav';
 
-        var icon = document.createElement('i');
-        icon.className = 'fa fa-globe wa-lang-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        wrap.appendChild(icon);
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'wa-lang-toggle';
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Pilih bahasa / Select language');
+        toggle.innerHTML =
+            '<i class="fa fa-globe wa-lang-icon" aria-hidden="true"></i>' +
+            '<span class="wa-lang-current">ID</span>' +
+            '<i class="fa fa-angle-down wa-lang-caret" aria-hidden="true"></i>';
 
-        var langs = [
-            { code: 'id', label: 'ID', title: 'Bahasa Indonesia' },
-            { code: 'ace', label: 'ACE', title: 'Basa Acèh' },
-            { code: 'en', label: 'EN', title: 'English' }
-        ];
+        var menu = document.createElement('ul');
+        menu.className = 'wa-lang-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', 'Bahasa');
 
-        langs.forEach(function (item) {
+        LANGS.forEach(function (item) {
+            var optLi = document.createElement('li');
+            optLi.setAttribute('role', 'none');
+
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'wa-lang-btn';
+            btn.className = 'wa-lang-option';
+            btn.setAttribute('role', 'menuitemradio');
             btn.setAttribute('data-lang', item.code);
-            btn.setAttribute('title', item.title);
-            btn.setAttribute('aria-pressed', 'false');
-            btn.textContent = item.label;
-            btn.addEventListener('click', function () {
+            btn.setAttribute('aria-checked', 'false');
+            btn.innerHTML =
+                '<span class="wa-lang-option-text">' +
+                    '<span class="wa-lang-option-code">' + item.label + '</span>' +
+                    '<span>' + item.name + '</span>' +
+                '</span>' +
+                '<i class="fa fa-check wa-lang-check" aria-hidden="true"></i>';
+
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
                 applyLanguage(item.code, true);
+                setDropdownOpen(false);
             });
-            wrap.appendChild(btn);
+
+            optLi.appendChild(btn);
+            menu.appendChild(optLi);
         });
 
-        document.body.appendChild(wrap);
+        toggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = wrap.classList.contains('is-open');
+            setDropdownOpen(!isOpen);
+        });
+
+        // Tutup dropdown saat klik di luar (capture agar tetap jalan saat klik link #section)
+        document.addEventListener('click', function (e) {
+            if (!wrap.contains(e.target)) {
+                setDropdownOpen(false);
+            }
+        }, true);
+
+        // Tutup dropdown saat tekan Escape
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                setDropdownOpen(false);
+            }
+        });
+
+        window.addEventListener('resize', updateCompactMode);
+        window.addEventListener('load', updateCompactMode);
+
+        wrap.appendChild(toggle);
+        wrap.appendChild(menu);
+        header.appendChild(wrap);
     }
 
     function setupObserver() {

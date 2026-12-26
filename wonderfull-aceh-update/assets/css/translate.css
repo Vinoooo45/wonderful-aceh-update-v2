@@ -1,108 +1,238 @@
 /* ==========================================================
-   Language Switcher (ID / ACE / EN) - Wonderful Aceh
-   Dipakai di semua halaman HTML
+   Language Dropdown in Navbar (ID / ACE / EN)
+   Out-of-flow (position: absolute) di dalam header.header-area
+   agar layout dan posisi logo serta menu navbar tidak berubah.
    ========================================================== */
 
-.wa-lang-switcher {
-    position: fixed;
-    left: 20px;
-    bottom: 20px;
-    z-index: 9999;
+.wa-lang-nav {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1001;
+    font-family: 'Raleway', sans-serif;
+}
+
+.wa-lang-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 4px 5px 4px 10px;
-    background: rgba(27, 22, 19, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.38);
     border-radius: 999px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    font-family: 'Raleway', sans-serif;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
-}
-
-.wa-lang-switcher:hover {
-    transform: translateY(-3px);
-    background: rgba(27, 22, 19, 0.98);
-    border-color: rgba(95, 183, 89, 0.65);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), 0 0 0 3px rgba(95, 183, 89, 0.18);
-}
-
-.wa-lang-icon {
-    color: rgba(255, 255, 255, 0.78);
-    font-size: 13px;
-    margin-right: 4px;
-    line-height: 1;
-    transition: color 0.25s ease, transform 0.35s ease;
-}
-
-.wa-lang-switcher:hover .wa-lang-icon {
-    color: #5fb759;
-    transform: rotate(20deg);
-}
-
-.wa-lang-btn {
-    border: 0;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.78);
-    font: 700 11px/1 'Raleway', sans-serif;
-    letter-spacing: 0.6px;
-    padding: 7px 10px;
-    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font: 600 12px/1 'Raleway', sans-serif;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.wa-lang-btn:hover {
+.wa-lang-toggle:hover,
+.wa-lang-nav.is-open .wa-lang-toggle {
+    background: rgba(95, 183, 89, 0.22);
+    border-color: #5fb759;
     color: #fff;
-    background: rgba(255, 255, 255, 0.18);
     transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
-.wa-lang-btn:active {
-    transform: scale(0.95);
-}
-
-.wa-lang-btn.active {
-    background: #5fb759;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(95, 183, 89, 0.4);
-}
-
-.wa-lang-btn.active:hover {
-    background: #4fa549;
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(95, 183, 89, 0.55);
-}
-
-.wa-lang-btn:focus-visible {
+.wa-lang-toggle:focus-visible {
     outline: 2px solid #e2b657;
     outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .wa-lang-switcher,
-    .wa-lang-icon,
-    .wa-lang-btn {
-        transition: none;
+/* Header putih: saat scroll (.background-header) atau halaman Wisata & Kuliner (.page-wk) */
+.background-header .wa-lang-toggle,
+.page-wk .header-area .wa-lang-toggle {
+    color: #1e1e1e;
+    border-color: rgba(30, 30, 30, 0.2);
+    background: rgba(30, 30, 30, 0.04);
+}
+
+.background-header .wa-lang-toggle:hover,
+.background-header .wa-lang-nav.is-open .wa-lang-toggle,
+.page-wk .header-area .wa-lang-toggle:hover,
+.page-wk .header-area .wa-lang-nav.is-open .wa-lang-toggle {
+    color: #5fb759;
+    border-color: #5fb759;
+    background: rgba(95, 183, 89, 0.1);
+    box-shadow: 0 4px 12px rgba(95, 183, 89, 0.18);
+}
+
+.wa-lang-icon {
+    font-size: 13px;
+    line-height: 1;
+    transition: transform 0.3s ease, color 0.22s ease;
+}
+
+.wa-lang-toggle:hover .wa-lang-icon,
+.wa-lang-nav.is-open .wa-lang-icon {
+    color: #5fb759;
+    transform: rotate(20deg);
+}
+
+.wa-lang-caret {
+    font-size: 12px;
+    line-height: 1;
+    transition: transform 0.25s ease;
+}
+
+.wa-lang-nav.is-open .wa-lang-caret {
+    transform: rotate(180deg);
+}
+
+/* Mode ringkas otomatis saat ruang kanan navbar sempit */
+.wa-lang-nav.is-compact {
+    right: 6px;
+}
+
+.wa-lang-nav.is-compact .wa-lang-toggle {
+    padding: 0 7px;
+    gap: 3px;
+}
+
+.wa-lang-nav.is-compact .wa-lang-current {
+    display: none;
+}
+
+/* Panel dropdown */
+.wa-lang-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 184px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    z-index: 1002;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+
+.wa-lang-nav.is-open .wa-lang-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.wa-lang-menu li {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.wa-lang-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #2c2c2c;
+    font: 600 13px/1.2 'Raleway', sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.wa-lang-option:hover {
+    background: #f1f9f0;
+    color: #3f9639;
+    transform: translateX(2px);
+}
+
+.wa-lang-option:focus-visible {
+    outline: 2px solid #5fb759;
+    outline-offset: -2px;
+}
+
+.wa-lang-option-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wa-lang-option-code {
+    display: inline-block;
+    min-width: 30px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: #666;
+}
+
+.wa-lang-option.active {
+    background: #e9f6e7;
+    color: #2f7d2a;
+}
+
+.wa-lang-option.active .wa-lang-option-code {
+    color: #2f7d2a;
+}
+
+.wa-lang-check {
+    font-size: 12px;
+    color: #5fb759;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.wa-lang-option.active .wa-lang-check {
+    opacity: 1;
+}
+
+/* Mobile (<= 767px): di samping kiri tombol hamburger, tanpa menggeser logo atau menu */
+@media (max-width: 767px) {
+    .wa-lang-nav {
+        top: 19px;
+        right: 64px;
+        z-index: 100001;
     }
-    .wa-lang-switcher:hover,
-    .wa-lang-switcher:hover .wa-lang-icon,
-    .wa-lang-btn:hover,
-    .wa-lang-btn:active {
-        transform: none;
+
+    .wa-lang-nav.is-compact {
+        right: 64px;
+    }
+
+    .wa-lang-nav .wa-lang-toggle {
+        height: 32px;
+        padding: 0 10px;
+        font-size: 11px;
+        color: #1e1e1e;
+        border-color: rgba(30, 30, 30, 0.2);
+        background: rgba(30, 30, 30, 0.04);
+    }
+
+    .wa-lang-nav .wa-lang-toggle:hover,
+    .wa-lang-nav.is-open .wa-lang-toggle {
+        color: #5fb759;
+        border-color: #5fb759;
+        background: rgba(95, 183, 89, 0.1);
+        box-shadow: 0 4px 12px rgba(95, 183, 89, 0.18);
     }
 }
 
-@media (max-width: 575px) {
-    .wa-lang-switcher {
-        left: 12px;
-        bottom: 12px;
-        padding: 3px 4px 3px 8px;
-    }
-    .wa-lang-btn {
-        font-size: 10px;
-        padding: 6px 8px;
+@media (prefers-reduced-motion: reduce) {
+    .wa-lang-toggle,
+    .wa-lang-icon,
+    .wa-lang-caret,
+    .wa-lang-menu,
+    .wa-lang-option,
+    .wa-lang-check {
+        transition: none;
     }
 }
