@@ -196,25 +196,27 @@
     opacity: 1;
 }
 
-/* Mobile (<= 767px): di samping kiri tombol hamburger, tanpa menggeser logo atau menu */
+/* Mobile (<= 767px): di samping logo WONDERFUL ACEH, jauh dari tombol menu/sidebar */
 @media (max-width: 767px) {
     .wa-lang-nav {
         top: 19px;
-        right: 64px;
+        right: auto;
         z-index: 100001;
-    }
-
-    .wa-lang-nav.is-compact {
-        right: 64px;
     }
 
     .wa-lang-nav .wa-lang-toggle {
         height: 32px;
-        padding: 0 10px;
+        padding: 0 9px;
+        gap: 4px;
         font-size: 11px;
         color: #1e1e1e;
         border-color: rgba(30, 30, 30, 0.2);
         background: rgba(30, 30, 30, 0.04);
+    }
+
+    .wa-lang-nav.is-compact .wa-lang-toggle {
+        padding: 0 7px;
+        gap: 3px;
     }
 
     .wa-lang-nav .wa-lang-toggle:hover,

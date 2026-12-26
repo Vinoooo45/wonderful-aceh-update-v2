@@ -876,20 +876,66 @@
 
     function updateCompactMode() {
         var wrap = document.querySelector('.wa-lang-nav');
+        var toggle = wrap && wrap.querySelector('.wa-lang-toggle');
         var header = document.querySelector('header.header-area');
         var nav = document.querySelector('.header-area .main-nav .nav');
-        if (!wrap || !header || !nav) return;
+        if (!wrap || !toggle || !header || !nav) return;
+
+        var headerRect = header.getBoundingClientRect();
 
         if (window.innerWidth <= 767) {
-            wrap.classList.remove('is-compact');
+            // Di HP: posisikan tepat di tengah antara logo WONDERFUL ACEH dan tombol menu
+            wrap.style.right = 'auto';
+            var logo = header.querySelector('.logo');
+            var trigger = header.querySelector('.menu-trigger');
+
+            if (logo && trigger) {
+                var logoRect = logo.getBoundingClientRect();
+                var triggerRect = trigger.getBoundingClientRect();
+                var availGap = triggerRect.left - logoRect.right;
+
+                wrap.classList.remove('is-compact');
+                var fullMobileWidth = toggle.getBoundingClientRect().width || 68;
+                var minSideGap = 14;
+                var activeWidth;
+
+                if (availGap >= fullMobileWidth + minSideGap * 2) {
+                    activeWidth = fullMobileWidth;
+                } else {
+                    wrap.classList.add('is-compact');
+                    activeWidth = toggle.getBoundingClientRect().width || 40;
+                }
+
+                var centeredLeft = Math.round(((logoRect.right + triggerRect.left - activeWidth) / 2) - headerRect.left);
+                wrap.style.left = Math.max(4, centeredLeft) + 'px';
+            } else {
+                wrap.style.left = '';
+                wrap.style.right = '76px';
+            }
             return;
         }
 
-        // Ukur ruang kosong di sebelah kanan menu navbar tanpa mengubah layout navbar
+        // Di tablet & desktop: out-of-flow di sebelah kanan menu navbar
+        wrap.style.left = '';
         var navRect = nav.getBoundingClientRect();
-        var headerRect = header.getBoundingClientRect();
         var rightSpace = headerRect.right - navRect.right;
-        wrap.classList.toggle('is-compact', rightSpace < 108);
+
+        wrap.classList.remove('is-compact');
+        var fullWidth = toggle.getBoundingClientRect().width || 80;
+        var edgePad = 20;
+        var minNavGap = 14;
+        var maxNavGap = 28;
+
+        if (rightSpace >= fullWidth + edgePad + minNavGap) {
+            var idealGap = Math.min(maxNavGap, Math.max(minNavGap, Math.round((rightSpace - fullWidth) / 2)));
+            var rightPx = Math.max(edgePad, Math.round(headerRect.right - (navRect.right + idealGap + fullWidth)));
+            wrap.style.right = rightPx + 'px';
+        } else {
+            wrap.classList.add('is-compact');
+            var compactWidth = toggle.getBoundingClientRect().width || 44;
+            var compactRight = Math.max(12, Math.round((rightSpace - compactWidth) / 2));
+            wrap.style.right = compactRight + 'px';
+        }
     }
 
     function updateSwitcherUI(lang) {
@@ -1006,6 +1052,9 @@
 
         window.addEventListener('resize', updateCompactMode);
         window.addEventListener('load', updateCompactMode);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(updateCompactMode);
+        }
 
         wrap.appendChild(toggle);
         wrap.appendChild(menu);
